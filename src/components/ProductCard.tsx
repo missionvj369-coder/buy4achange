@@ -67,12 +67,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="absolute inset-0 bg-gradient-to-t from-[#05080A]/80 via-transparent to-black/25 pointer-events-none" />
 
         {product.quality_cert_url && product.zero_chemical_cert_url ? (
-          <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-md text-emerald-300 text-[10px] font-mono font-bold border border-emerald-400/40 inline-flex items-center space-x-1">
+          <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/85 text-emerald-300 text-[10px] font-mono font-bold border border-emerald-400/40 inline-flex items-center space-x-1">
             <ShieldCheck className="w-3 h-3 shrink-0" />
             <span>ZERO-CHEMICAL</span>
           </div>
         ) : product.badge ? (
-          <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/80 backdrop-blur-md text-white text-[10px] font-mono uppercase tracking-wider font-semibold border border-white/20">
+          <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/85 text-white text-[10px] font-mono uppercase tracking-wider font-semibold border border-white/20">
             {product.badge}
           </div>
         ) : null}
@@ -86,13 +86,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             }}
             aria-label="Share and earn"
             title="Share & Earn Referral Income"
-            className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/75 hover:bg-white border border-white/20 text-white hover:text-[#05080A] transition-all"
+            className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/80 hover:bg-white border border-white/20 text-white hover:text-[#05080A] transition-colors"
           >
             <Share2 className="w-3.5 h-3.5" />
           </button>
         )}
 
-        <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-black/85 backdrop-blur-md border border-white/15 rounded-xl px-3 py-1.5 flex items-center justify-between text-[11px]">
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-black/90 border border-white/15 rounded-xl px-3 py-1.5 flex items-center justify-between text-[11px]">
           <span className="flex items-center space-x-1.5 text-emerald-300 font-semibold">
             <Heart className="w-3 h-3 text-emerald-400 fill-emerald-400" />
             <span>{product.cause_allocation_pct}% to Mission</span>

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { ShieldCheck, ArrowUpRight, Share2, Store, MapPin } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ShieldCheck, ArrowUpRight, Share2, Store, MapPin, Leaf, HeartHandshake, Sparkles } from 'lucide-react';
 import { Cause } from '../types.ts';
 
 interface HeroBannerProps {
@@ -15,48 +15,45 @@ interface HeroBannerProps {
   onOpenIndiaMap?: () => void;
 }
 
-const LIVING_INDIA_SCENES = [
+const CONSCIOUS_COMMERCE_SCENES = [
   {
-    id: 'guardian',
-    image: '/hero/hero-01-guardian.jpg',
-    alt: 'Living India Earth Guardian 3D Sculpture',
-    captionLeftBold: 'ZERO-CHEMICAL',
-    captionLeftRest: 'AND PURE TO REDEFINE CONSCIOUS COMMERCE',
+    id: 'conscious-commerce',
+    image: '/hero/hero-01-conscious-commerce.jpg',
+    alt: 'Conscious Commerce 3D Living Botanical & Handloom Vessel',
+    captionLeftBold: 'CONSCIOUS COMMERCE',
+    captionLeftRest: 'TURNS EVERYDAY SPENDING INTO VERIFIED NATIONAL IMPACT',
+    captionRightTop: 'ZERO-CHEMICAL',
+    captionRightBold: '100% VERIFIED',
+    captionRightBottom: 'LIVING INDIA ECOSYSTEM',
+  },
+  {
+    id: 'living-earth',
+    image: '/hero/hero-02-earth.jpg',
+    alt: 'Living Earth Sacred Banyan 3D Sculpture',
+    captionLeftBold: 'PURPOSEFUL SPEND',
+    captionLeftRest: 'EVERY ORDER FUNDS LIVING SOIL, WATER & ARTISANS',
     captionRightTop: 'DISCOVER',
     captionRightBold: '08 LIVING INDIA',
     captionRightBottom: 'NATIONAL MISSIONS',
   },
   {
-    id: 'earth',
-    image: '/hero/hero-02-earth.jpg',
-    alt: 'Living Earth Sacred Banyan 3D Sculpture',
-    captionLeftBold: 'EVERY ORDER',
-    captionLeftRest: 'FUNDS LIVING SOIL, WATER & ARTISANS',
-    captionRightTop: 'POWERED BY',
-    captionRightBold: '100% VERIFIED',
-    captionRightBottom: 'PUBLIC IMPACT LEDGER',
-  },
-  {
-    id: 'lotus',
+    id: 'indian-craft',
     image: '/hero/hero-03-lotus.jpg',
-    alt: 'Future India Craftsmanship Lotus 3D Vessel',
-    captionLeftBold: 'CRAFTED IN INDIA',
-    captionLeftRest: 'UNITING HERITAGE ARTISANS & FUTURE TECH',
-    captionRightTop: 'BUILT FOR',
+    alt: 'Indian Craftsmanship Emerald Lotus 3D Vessel',
+    captionLeftBold: 'DIRECT FROM MAKERS',
+    captionLeftRest: 'UNITING WOMEN SHGs, FARMER FPOs & PURE ARTISANS',
+    captionRightTop: 'OPEN LEDGER',
     captionRightBold: '22+1 INDIAN',
     captionRightBottom: 'LANGUAGES & REGIONS',
   },
 ];
 
 const BOKEH_MOTES = [
-  { left: '14%', top: '42%', size: 4, delay: '0s' },
-  { left: '22%', top: '36%', size: 3, delay: '1.2s' },
-  { left: '27%', top: '56%', size: 2.5, delay: '2.4s' },
-  { left: '74%', top: '34%', size: 3.5, delay: '0.8s' },
-  { left: '82%', top: '48%', size: 3, delay: '1.9s' },
-  { left: '66%', top: '22%', size: 4, delay: '3.1s' },
-  { left: '11%', top: '68%', size: 2.5, delay: '2.1s' },
-  { left: '88%', top: '64%', size: 3, delay: '0.5s' },
+  { left: '14%', top: '42%', size: 3.5, delay: '0s' },
+  { left: '24%', top: '36%', size: 2.5, delay: '1.2s' },
+  { left: '76%', top: '34%', size: 3.5, delay: '0.8s' },
+  { left: '84%', top: '50%', size: 2.5, delay: '1.9s' },
+  { left: '66%', top: '22%', size: 3.5, delay: '3.1s' },
 ];
 
 export const HeroBanner: React.FC<HeroBannerProps> = ({
@@ -67,42 +64,57 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   onOpenIndiaMap,
 }) => {
   const [sceneIdx, setSceneIdx] = useState(0);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const stageRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number>(0);
   const totalRaised = causes.reduce((sum, c) => sum + (c.raised_amount || 0), 0);
 
-  const switchScene = () => setSceneIdx((i) => (i + 1) % LIVING_INDIA_SCENES.length);
+  const switchScene = () => setSceneIdx((i) => (i + 1) % CONSCIOUS_COMMERCE_SCENES.length);
 
-  // Spacebar switches the 3D Living India centerpiece (exact HAPEBAR interaction)
+  // Spacebar switches the 3D Conscious Commerce centerpiece
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.code === 'Space') {
         e.preventDefault();
-        setSceneIdx((i) => (i + 1) % LIVING_INDIA_SCENES.length);
+        setSceneIdx((i) => (i + 1) % CONSCIOUS_COMMERCE_SCENES.length);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Zero-Re-Render GPU Parallax (disabled automatically on touch / low-end / reduced-motion devices)
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    if (typeof window !== 'undefined') {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if ((navigator.hardwareConcurrency || 4) < 4) return;
+    }
+    const el = stageRef.current;
+    if (!el) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ x: nx * 16, y: ny * 10 });
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      el.style.transform = `translate3d(${(-nx * 14).toFixed(1)}px, ${(-ny * 9).toFixed(1)}px, 0)`;
+    });
   };
 
-  const handlePointerLeave = () => setTilt({ x: 0, y: 0 });
+  const handlePointerLeave = () => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (stageRef.current) stageRef.current.style.transform = 'translate3d(0, 0, 0)';
+  };
 
-  const scene = LIVING_INDIA_SCENES[sceneIdx];
+  const scene = CONSCIOUS_COMMERCE_SCENES[sceneIdx];
 
   return (
     <>
       <section
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="relative w-full h-[100svh] min-h-[640px] max-h-[940px] overflow-hidden flex flex-col justify-between bg-[#063825]"
+        className="relative w-full h-[100svh] min-h-[620px] max-h-[920px] overflow-hidden flex flex-col justify-between bg-[#063825]"
         style={{
           backgroundImage:
             'radial-gradient(ellipse 68% 64% at 50% 48%, #0E6946 0%, #07412B 52%, #02160E 96%)',
@@ -111,15 +123,15 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
         {/* Diagonal White-Hot Studio Light Bar Behind Subject */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-[-6%] top-[44%] w-[44vw] h-[14px] sm:h-[18px] bg-white/95 rotate-[17deg] shadow-[0_0_28px_8px_rgba(52,211,153,0.65)] z-10 opacity-85"
+          className="pointer-events-none absolute right-[-6%] top-[44%] w-[44vw] h-[14px] sm:h-[18px] bg-white/95 rotate-[17deg] shadow-[0_0_24px_6px_rgba(52,211,153,0.55)] z-10 opacity-85"
         />
 
-        {/* Ambient Floating Studio Bokeh Dust Motes */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+        {/* Lightweight Ambient Bokeh Dust Motes (desktop only to keep low-end phones ultra-fast) */}
+        <div aria-hidden="true" className="hidden sm:block pointer-events-none absolute inset-0 z-20 overflow-hidden">
           {BOKEH_MOTES.map((m, idx) => (
             <span
               key={idx}
-              className="mote-dot absolute rounded-full bg-white shadow-[0_0_12px_3px_rgba(255,255,255,0.65)]"
+              className="mote-dot absolute rounded-full bg-white"
               style={{
                 left: m.left,
                 top: m.top,
@@ -138,38 +150,38 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           </h1>
         </div>
 
-        {/* FAR-LEFT & FAR-RIGHT OUTER FLANK CAPTIONS — COMPLETELY CLEAR OF THE 3D GUARDIAN'S FACE */}
+        {/* FAR-LEFT & FAR-RIGHT OUTER FLANK CAPTIONS — COMPLETELY CLEAR OF THE 3D CENTERPIECE */}
         <div className="relative z-30 max-w-[1440px] w-full mx-auto px-4 sm:px-10 flex items-start justify-between gap-4 pointer-events-none -mt-1 sm:mt-2">
-          <div className="text-[9px] sm:text-[11px] uppercase leading-[1.35] tracking-[0.07em] text-black/90 max-w-[140px] sm:max-w-[190px]">
+          <div className="text-[9px] sm:text-[11px] uppercase leading-[1.35] tracking-[0.07em] text-black/90 max-w-[145px] sm:max-w-[205px]">
             <strong className="font-extrabold text-black">{scene.captionLeftBold}</strong>{' '}
             <span className="font-medium">{scene.captionLeftRest}</span>
           </div>
 
-          <div className="text-[9px] sm:text-[11px] uppercase leading-[1.35] tracking-[0.07em] text-black/90 text-right max-w-[140px] sm:max-w-[190px]">
+          <div className="text-[9px] sm:text-[11px] uppercase leading-[1.35] tracking-[0.07em] text-black/90 text-right max-w-[145px] sm:max-w-[195px]">
             <div className="font-medium">{scene.captionRightTop}</div>
             <div className="font-extrabold text-black">{scene.captionRightBold}</div>
             <div className="font-medium">{scene.captionRightBottom}</div>
           </div>
         </div>
 
-        {/* FULL-BLEED SEAMLESS 3D STUDIO CENTERPIECE WITH INTERACTIVE 3D PARALLAX */}
+        {/* FULL-BLEED SEAMLESS 3D CONSCIOUS COMMERCE CENTERPIECE (ULTRA-FAST 51KB OPTIMIZED) */}
         <div className="absolute inset-x-0 bottom-0 top-[20%] sm:top-[17%] z-20 flex items-end justify-center pointer-events-none overflow-hidden">
           <div
-            className="relative w-full max-w-[760px] h-full flex items-end justify-center transition-transform duration-300 ease-out"
-            style={{
-              transform: `perspective(1200px) translate3d(${(-tilt.x).toFixed(1)}px, ${(-tilt.y).toFixed(1)}px, 0) rotateY(${(tilt.x * 0.25).toFixed(2)}deg) rotateX(${(-tilt.y * 0.2).toFixed(2)}deg)`,
-            }}
+            ref={stageRef}
+            className="relative w-full max-w-[760px] h-full flex items-end justify-center transition-transform duration-200 ease-out"
           >
             <img
               key={scene.id}
               src={scene.image}
               alt={scene.alt}
+              decoding="async"
+              fetchPriority="high"
               className="w-full h-full object-contain object-bottom select-none"
               style={{
                 WebkitMaskImage:
-                  'radial-gradient(ellipse 66% 75% at 50% 58%, #000 54%, rgba(0,0,0,0.62) 74%, transparent 94%)',
+                  'radial-gradient(ellipse 68% 76% at 50% 58%, #000 54%, rgba(0,0,0,0.65) 75%, transparent 95%)',
                 maskImage:
-                  'radial-gradient(ellipse 66% 75% at 50% 58%, #000 54%, rgba(0,0,0,0.62) 74%, transparent 94%)',
+                  'radial-gradient(ellipse 68% 76% at 50% 58%, #000 54%, rgba(0,0,0,0.65) 75%, transparent 95%)',
               }}
             />
           </div>
@@ -183,13 +195,13 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
         {/* BOTTOM HUD BAR — HIGHLIGHTING REFER & EARN + SELL WITH US + 3D SWITCHER */}
         <div className="relative z-30 max-w-[1440px] w-full mx-auto px-4 sm:px-10 pb-6 sm:pb-8 flex flex-wrap items-center justify-between gap-3">
-          {/* Bottom-Left: Highlighted REFER & EARN + SELL WITH US Attention Pills */}
+          {/* Bottom-Left: Highlighted REFER & EARN + SELL WITH US Pills */}
           <div className="flex flex-wrap items-center gap-2">
             {onOpenReferEarn && (
               <button
                 type="button"
                 onClick={onOpenReferEarn}
-                className="inline-flex items-center space-x-2.5 pl-4 pr-1.5 py-1.5 rounded-full bg-emerald-400 hover:bg-white text-black text-[10px] font-mono uppercase tracking-[0.14em] font-extrabold shadow-[0_0_24px_-4px_rgba(52,211,153,0.75)] transition-all"
+                className="inline-flex items-center space-x-2.5 pl-4 pr-1.5 py-1.5 rounded-full bg-emerald-400 hover:bg-white text-black text-[10px] font-mono uppercase tracking-[0.14em] font-extrabold shadow-lg transition-colors"
               >
                 <span>REFER &amp; EARN 5%</span>
                 <span className="w-7 h-7 rounded-full bg-black text-emerald-300 flex items-center justify-center">
@@ -274,80 +286,126 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
         </div>
       </section>
 
-      {/* HIGH-ATTENTION SPOTLIGHT RAIL: REFER & EARN · SELL WITH US · 3D INDIA LIVE MAP */}
+      {/* CONSCIOUS COMMERCE MANIFESTO + HIGH-ATTENTION ACTION RAIL */}
       <section className="w-full bg-[#02120B] border-y border-white/10">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-10 py-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-          {onOpenReferEarn && (
-            <button
-              type="button"
-              onClick={onOpenReferEarn}
-              className="group text-left p-5 bg-gradient-to-br from-emerald-950/90 to-[#031C13] border border-emerald-400/35 hover:border-emerald-300 transition-all flex items-center justify-between gap-4"
-            >
-              <div className="space-y-1">
-                <div className="inline-flex items-center space-x-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-300 font-bold">
-                  <span className="live-dot" />
-                  <span>EARN 5% INCOME</span>
-                </div>
-                <div className="font-display font-extrabold uppercase text-base sm:text-lg text-white">
-                  REFER &amp; EARN ON SOCIALS
-                </div>
-                <div className="text-xs text-white/60">
-                  Share any product link &amp; withdraw verified earnings via UPI.
-                </div>
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-10 py-10 space-y-6">
+          {/* What Is Conscious Commerce — 3 Crisp Pillars */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-6 border-b border-white/10">
+            <div className="lg:col-span-5 space-y-2">
+              <div className="text-[10px] font-mono uppercase tracking-[0.22em] text-emerald-400 font-bold">
+                THE NEW ECONOMIC STANDARD
               </div>
-              <span className="w-10 h-10 rounded-full bg-emerald-400 group-hover:bg-white text-black flex items-center justify-center shrink-0 transition-colors">
-                <ArrowUpRight className="w-5 h-5" />
-              </span>
-            </button>
-          )}
+              <h2 className="heading-future font-extrabold uppercase text-2xl sm:text-4xl leading-[0.98]">
+                WHAT IS CONSCIOUS
+                <br />
+                COMMERCE?
+              </h2>
+            </div>
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-4 bg-white/[0.03] border border-white/10 space-y-1.5">
+                <Leaf className="w-4 h-4 text-emerald-400" />
+                <div className="font-display font-bold uppercase text-xs text-white">
+                  Zero-Chemical Purity
+                </div>
+                <p className="text-[11px] text-white/60 leading-relaxed">
+                  Every product is lab-audited &amp; certified toxin-free, direct from Indian makers &amp; SHGs.
+                </p>
+              </div>
+              <div className="p-4 bg-white/[0.03] border border-white/10 space-y-1.5">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <div className="font-display font-bold uppercase text-xs text-white">
+                  Purposeful Daily Spend
+                </div>
+                <p className="text-[11px] text-white/60 leading-relaxed">
+                  No extra donation cost — routine shopping automatically funds 8 Living India missions.
+                </p>
+              </div>
+              <div className="p-4 bg-white/[0.03] border border-white/10 space-y-1.5">
+                <HeartHandshake className="w-4 h-4 text-emerald-400" />
+                <div className="font-display font-bold uppercase text-xs text-white">
+                  Shared Prosperity
+                </div>
+                <p className="text-[11px] text-white/60 leading-relaxed">
+                  Fair maker payouts, 5% community referral income &amp; open public ledger transparency.
+                </p>
+              </div>
+            </div>
+          </div>
 
-          {onOpenSellerPortal && (
-            <button
-              type="button"
-              onClick={onOpenSellerPortal}
-              className="group text-left p-5 bg-gradient-to-br from-amber-950/45 via-[#062419] to-[#031710] border border-amber-300/35 hover:border-amber-300 transition-all flex items-center justify-between gap-4"
-            >
-              <div className="space-y-1">
-                <div className="inline-flex items-center space-x-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-amber-300 font-bold">
-                  <Store className="w-3 h-3" />
-                  <span>MANUFACTURERS · SHGs · FPOs</span>
+          {/* 3 Highlighted Growth & Impact Action Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {onOpenReferEarn && (
+              <button
+                type="button"
+                onClick={onOpenReferEarn}
+                className="group text-left p-5 bg-gradient-to-br from-emerald-950/90 to-[#031C13] border border-emerald-400/35 hover:border-emerald-300 transition-colors flex items-center justify-between gap-4"
+              >
+                <div className="space-y-1">
+                  <div className="inline-flex items-center space-x-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-300 font-bold">
+                    <span className="live-dot" />
+                    <span>EARN 5% INCOME</span>
+                  </div>
+                  <div className="font-display font-extrabold uppercase text-base sm:text-lg text-white">
+                    REFER &amp; EARN ON SOCIALS
+                  </div>
+                  <div className="text-xs text-white/60">
+                    Share Conscious Commerce links &amp; withdraw verified income via UPI.
+                  </div>
                 </div>
-                <div className="font-display font-extrabold uppercase text-base sm:text-lg text-white">
-                  SELL WITH BUY4ACHANGE
-                </div>
-                <div className="text-xs text-white/60">
-                  Upload Quality &amp; Zero-Chemical certificates to sell nationwide.
-                </div>
-              </div>
-              <span className="w-10 h-10 rounded-full bg-amber-300 group-hover:bg-white text-black flex items-center justify-center shrink-0 transition-colors">
-                <ArrowUpRight className="w-5 h-5" />
-              </span>
-            </button>
-          )}
+                <span className="w-10 h-10 rounded-full bg-emerald-400 group-hover:bg-white text-black flex items-center justify-center shrink-0 transition-colors">
+                  <ArrowUpRight className="w-5 h-5" />
+                </span>
+              </button>
+            )}
 
-          {onOpenIndiaMap && (
-            <button
-              type="button"
-              onClick={onOpenIndiaMap}
-              className="group text-left p-5 bg-gradient-to-br from-cyan-950/45 via-[#052319] to-[#031710] border border-cyan-300/30 hover:border-cyan-300 transition-all flex items-center justify-between gap-4"
-            >
-              <div className="space-y-1">
-                <div className="inline-flex items-center space-x-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-300 font-bold">
-                  <ShieldCheck className="w-3 h-3" />
-                  <span>₹{Math.round(totalRaised).toLocaleString('en-IN')} LIVE VERIFIED</span>
+            {onOpenSellerPortal && (
+              <button
+                type="button"
+                onClick={onOpenSellerPortal}
+                className="group text-left p-5 bg-gradient-to-br from-amber-950/45 via-[#062419] to-[#031710] border border-amber-300/35 hover:border-amber-300 transition-colors flex items-center justify-between gap-4"
+              >
+                <div className="space-y-1">
+                  <div className="inline-flex items-center space-x-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-amber-300 font-bold">
+                    <Store className="w-3 h-3" />
+                    <span>MANUFACTURERS · SHGs · FPOs</span>
+                  </div>
+                  <div className="font-display font-extrabold uppercase text-base sm:text-lg text-white">
+                    SELL WITH BUY4ACHANGE
+                  </div>
+                  <div className="text-xs text-white/60">
+                    Upload Quality &amp; Zero-Chemical certificates to reach conscious buyers.
+                  </div>
                 </div>
-                <div className="font-display font-extrabold uppercase text-base sm:text-lg text-white">
-                  3D INDIA LIVE MAP
+                <span className="w-10 h-10 rounded-full bg-amber-300 group-hover:bg-white text-black flex items-center justify-center shrink-0 transition-colors">
+                  <ArrowUpRight className="w-5 h-5" />
+                </span>
+              </button>
+            )}
+
+            {onOpenIndiaMap && (
+              <button
+                type="button"
+                onClick={onOpenIndiaMap}
+                className="group text-left p-5 bg-gradient-to-br from-cyan-950/45 via-[#052319] to-[#031710] border border-cyan-300/30 hover:border-cyan-300 transition-colors flex items-center justify-between gap-4"
+              >
+                <div className="space-y-1">
+                  <div className="inline-flex items-center space-x-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-300 font-bold">
+                    <ShieldCheck className="w-3 h-3" />
+                    <span>₹{Math.round(totalRaised).toLocaleString('en-IN')} LIVE VERIFIED</span>
+                  </div>
+                  <div className="font-display font-extrabold uppercase text-base sm:text-lg text-white">
+                    3D INDIA LIVE MAP
+                  </div>
+                  <div className="text-xs text-white/60">
+                    Track real-time missions, verified makers &amp; GPS field audits live.
+                  </div>
                 </div>
-                <div className="text-xs text-white/60">
-                  Inspect real-time missions, verified makers &amp; GPS field audits.
-                </div>
-              </div>
-              <span className="w-10 h-10 rounded-full bg-white group-hover:bg-emerald-300 text-black flex items-center justify-center shrink-0 transition-colors">
-                <MapPin className="w-4 h-4" />
-              </span>
-            </button>
-          )}
+                <span className="w-10 h-10 rounded-full bg-white group-hover:bg-emerald-300 text-black flex items-center justify-center shrink-0 transition-colors">
+                  <MapPin className="w-4 h-4" />
+                </span>
+              </button>
+            )}
+          </div>
         </div>
       </section>
     </>

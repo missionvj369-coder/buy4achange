@@ -28,7 +28,7 @@ export const MissionsCinematic: React.FC<MissionsCinematicProps> = ({
   return (
     <section
       id="missions-showcase"
-      className="relative py-20 sm:py-28 w-full"
+      className="cv-auto relative py-20 sm:py-28 w-full"
       style={{
         background:
           'linear-gradient(180deg, #031C13 0%, #052B1D 50%, #010B07 100%)',
@@ -38,8 +38,8 @@ export const MissionsCinematic: React.FC<MissionsCinematicProps> = ({
         {/* Exact Hape.io Section 03 / Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2 max-w-xl">
-            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-white/55">
-              03 /
+            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-emerald-400">
+              03 / CONSCIOUS IMPACT
             </div>
             <h2 className="heading-future font-extrabold uppercase text-3xl sm:text-5xl leading-[0.98]">
               08 LIVING INDIA

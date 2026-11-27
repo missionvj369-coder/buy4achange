@@ -7,32 +7,46 @@ interface Tilt3DCardProps {
   maxTilt?: number;
 }
 
+const supportsFineHover = () => {
+  if (typeof window === 'undefined') return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return false;
+  const cores = navigator.hardwareConcurrency || 4;
+  return cores >= 4;
+};
+
 export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({
   children,
   className = '',
   onClick,
-  maxTilt = 7,
+  maxTilt = 5,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number>(0);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!supportsFineHover()) return;
     const el = cardRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top) / rect.height;
-    const rotateY = (x - 0.5) * (maxTilt * 2);
-    const rotateX = (0.5 - y) * (maxTilt * 2);
+    const clientX = e.clientX;
+    const clientY = e.clientY;
 
-    el.style.transform = `perspective(1100px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-4px)`;
-    el.style.setProperty('--mx', `${Math.round(x * 100)}%`);
-    el.style.setProperty('--my', `${Math.round(y * 100)}%`);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      const rect = el.getBoundingClientRect();
+      const x = (clientX - rect.left) / rect.width;
+      const y = (clientY - rect.top) / rect.height;
+      const rotateY = (x - 0.5) * (maxTilt * 2);
+      const rotateX = (0.5 - y) * (maxTilt * 2);
+      el.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(1)}deg) rotateY(${rotateY.toFixed(1)}deg) translateY(-3px)`;
+    });
   };
 
   const handleMouseLeave = () => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
     const el = cardRef.current;
     if (!el) return;
-    el.style.transform = 'perspective(1100px) rotateX(0deg) rotateY(0deg) translateY(0px)';
+    el.style.transform = '';
   };
 
   return (

@@ -92,7 +92,7 @@ const EProductCard: React.FC<{
         <div className="absolute inset-0 bg-gradient-to-t from-[#05080A]/80 via-transparent to-black/30 pointer-events-none" />
 
         <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-          <span className="px-2.5 py-0.5 rounded-full bg-black/80 backdrop-blur-md text-white text-[10px] font-mono uppercase font-semibold border border-white/20">
+          <span className="px-2.5 py-0.5 rounded-full bg-black/85 text-white text-[10px] font-mono uppercase font-semibold border border-white/20">
             {product.subcategory || 'eProduct'}
           </span>
           {unlockedItem ? (
@@ -101,14 +101,14 @@ const EProductCard: React.FC<{
               <span>Unlocked</span>
             </span>
           ) : (
-            <span className="px-2.5 py-0.5 rounded-full bg-black/80 backdrop-blur-md text-amber-300 border border-amber-400/35 text-[10px] font-mono font-semibold inline-flex items-center space-x-1">
+            <span className="px-2.5 py-0.5 rounded-full bg-black/85 text-amber-300 border border-amber-400/35 text-[10px] font-mono font-semibold inline-flex items-center space-x-1">
               <Lock className="w-2.5 h-2.5" />
               <span>Instant Unlock</span>
             </span>
           )}
         </div>
 
-        <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-black/85 backdrop-blur-md border border-white/15 rounded-xl px-3 py-1.5 flex items-center justify-between text-[11px]">
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-black/90 border border-white/15 rounded-xl px-3 py-1.5 flex items-center justify-between text-[11px]">
           <span className="flex items-center space-x-1.5 text-emerald-300 font-semibold">
             <Heart className="w-3 h-3 text-emerald-400 fill-emerald-400" />
             <span>{product.cause_allocation_pct}% to Mission</span>
@@ -243,7 +243,7 @@ export const EProductsSection: React.FC<EProductsSectionProps> = ({
   return (
     <section
       id="eproducts-section"
-      className="relative py-20 sm:py-28 w-full border-t border-white/10"
+      className="cv-auto relative py-20 sm:py-28 w-full border-t border-white/10"
       style={{
         background:
           'linear-gradient(180deg, #031B12 0%, #053222 50%, #031C13 100%)',
@@ -252,8 +252,8 @@ export const EProductsSection: React.FC<EProductsSectionProps> = ({
       <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-10 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2 max-w-xl">
-            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-white/55">
-              02 /
+            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-emerald-400">
+              02 / CONSCIOUS LEARNING
             </div>
             <h2 className="heading-future font-extrabold uppercase text-3xl sm:text-5xl leading-[0.98]">
               DIGITAL

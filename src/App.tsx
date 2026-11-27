@@ -1,30 +1,38 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { Navbar } from './components/Navbar.tsx';
 import { HeroBanner } from './components/HeroBanner.tsx';
 import { MissionsCinematic } from './components/MissionsCinematic.tsx';
 import { ProductCard } from './components/ProductCard.tsx';
-import { ProductDetailModal } from './components/ProductDetailModal.tsx';
-import { CartDrawer } from './components/CartDrawer.tsx';
-import { CheckoutModal } from './components/CheckoutModal.tsx';
-import { PaymentGatewayModal } from './components/PaymentGatewayModal.tsx';
-import { OrderSuccessModal } from './components/OrderSuccessModal.tsx';
 import { EProductsSection } from './components/EProductsSection.tsx';
-import { DigitalLibraryModal } from './components/DigitalLibraryModal.tsx';
-import { DigitalReaderModal } from './components/DigitalReaderModal.tsx';
-import { MissionDocumentModal } from './components/MissionDocumentModal.tsx';
-import { OrderTrackLedgerModal } from './components/OrderTrackLedgerModal.tsx';
-import { SellerPortal } from './components/SellerPortal.tsx';
-import { IndiaImpactMapModal } from './components/IndiaImpactMapModal.tsx';
-import { NationalProgramsModal } from './components/NationalProgramsModal.tsx';
-import { FieldAuditorPortal } from './components/FieldAuditorPortal.tsx';
-import { MemberPortal } from './components/MemberPortal.tsx';
-import { ShareEarnModal } from './components/ShareEarnModal.tsx';
-import { AdminPortal } from './components/AdminPortal.tsx';
 import { Footer } from './components/Footer.tsx';
 import { Cause, Product, CartItem, Order, UnlockedDigitalItem, MemberUser } from './types.ts';
 import { buildUnifiedSearchIndex } from './utils/fuzzySearch.ts';
 import { useLanguage } from './i18n/LanguageContext.tsx';
 import { Package, RefreshCw, BookOpen } from 'lucide-react';
+
+// Code-split heavy portals & on-demand modals so initial load is ultra-fast on old/low-end phones
+const AdminPortal = lazy(() => import('./components/AdminPortal.tsx').then((m) => ({ default: m.AdminPortal })));
+const SellerPortal = lazy(() => import('./components/SellerPortal.tsx').then((m) => ({ default: m.SellerPortal })));
+const MemberPortal = lazy(() => import('./components/MemberPortal.tsx').then((m) => ({ default: m.MemberPortal })));
+const FieldAuditorPortal = lazy(() => import('./components/FieldAuditorPortal.tsx').then((m) => ({ default: m.FieldAuditorPortal })));
+const ProductDetailModal = lazy(() => import('./components/ProductDetailModal.tsx').then((m) => ({ default: m.ProductDetailModal })));
+const CartDrawer = lazy(() => import('./components/CartDrawer.tsx').then((m) => ({ default: m.CartDrawer })));
+const CheckoutModal = lazy(() => import('./components/CheckoutModal.tsx').then((m) => ({ default: m.CheckoutModal })));
+const PaymentGatewayModal = lazy(() => import('./components/PaymentGatewayModal.tsx').then((m) => ({ default: m.PaymentGatewayModal })));
+const OrderSuccessModal = lazy(() => import('./components/OrderSuccessModal.tsx').then((m) => ({ default: m.OrderSuccessModal })));
+const DigitalLibraryModal = lazy(() => import('./components/DigitalLibraryModal.tsx').then((m) => ({ default: m.DigitalLibraryModal })));
+const DigitalReaderModal = lazy(() => import('./components/DigitalReaderModal.tsx').then((m) => ({ default: m.DigitalReaderModal })));
+const MissionDocumentModal = lazy(() => import('./components/MissionDocumentModal.tsx').then((m) => ({ default: m.MissionDocumentModal })));
+const OrderTrackLedgerModal = lazy(() => import('./components/OrderTrackLedgerModal.tsx').then((m) => ({ default: m.OrderTrackLedgerModal })));
+const IndiaImpactMapModal = lazy(() => import('./components/IndiaImpactMapModal.tsx').then((m) => ({ default: m.IndiaImpactMapModal })));
+const NationalProgramsModal = lazy(() => import('./components/NationalProgramsModal.tsx').then((m) => ({ default: m.NationalProgramsModal })));
+const ShareEarnModal = lazy(() => import('./components/ShareEarnModal.tsx').then((m) => ({ default: m.ShareEarnModal })));
+
+const PortalLoader = () => (
+  <div className="min-h-screen bg-[#02140D] text-emerald-300 flex items-center justify-center font-mono text-xs uppercase tracking-[0.18em]">
+    Loading Conscious Commerce Portal...
+  </div>
+);
 
 export function App() {
   const { lang, t } = useLanguage();
@@ -426,32 +434,40 @@ export function App() {
 
   if (isAdminRoute) {
     return (
-      <AdminPortal
-        causes={causes}
-        products={products}
-        onRefreshData={fetchData}
-        onNavigateStore={() => navigateTo('/')}
-      />
+      <Suspense fallback={<PortalLoader />}>
+        <AdminPortal
+          causes={causes}
+          products={products}
+          onRefreshData={fetchData}
+          onNavigateStore={() => navigateTo('/')}
+        />
+      </Suspense>
     );
   }
 
   if (isSellerRoute) {
     return (
-      <SellerPortal
-        causes={causes}
-        onNavigateStore={() => navigateTo('/')}
-        onRefreshStore={fetchData}
-      />
+      <Suspense fallback={<PortalLoader />}>
+        <SellerPortal
+          causes={causes}
+          onNavigateStore={() => navigateTo('/')}
+          onRefreshStore={fetchData}
+        />
+      </Suspense>
     );
   }
 
   if (isAuditorRoute) {
-    return <FieldAuditorPortal onNavigateStore={() => navigateTo('/')} />;
+    return (
+      <Suspense fallback={<PortalLoader />}>
+        <FieldAuditorPortal onNavigateStore={() => navigateTo('/')} />
+      </Suspense>
+    );
   }
 
   if (isAccountRoute) {
     return (
-      <>
+      <Suspense fallback={<PortalLoader />}>
         <MemberPortal
           causes={causes}
           referredByCode={activeRefCode}
@@ -463,11 +479,13 @@ export function App() {
           onSyncUnlockedLibrary={mergeUnlockedItems}
           onLaunchDigital={(item) => setActiveDigitalReader(item)}
         />
-        <DigitalReaderModal
-          item={activeDigitalReader}
-          onClose={() => setActiveDigitalReader(null)}
-        />
-      </>
+        {activeDigitalReader && (
+          <DigitalReaderModal
+            item={activeDigitalReader}
+            onClose={() => setActiveDigitalReader(null)}
+          />
+        )}
+      </Suspense>
     );
   }
 
@@ -559,10 +577,10 @@ export function App() {
           </section>
         )}
 
-        {/* 2. Section 01 / — Pure Products, Your Impact */}
+        {/* 2. Section 01 / — Conscious Commerce Catalog */}
         <section
           id="catalog-grid"
-          className="relative w-full py-20 sm:py-28"
+          className="cv-auto relative w-full py-20 sm:py-28"
           style={{
             background:
               'linear-gradient(180deg, #02140D 0%, #052D1E 50%, #031B12 100%)',
@@ -571,13 +589,13 @@ export function App() {
           <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-10">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8">
               <div className="space-y-2 max-w-xl">
-                <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-white/55">
-                  01 /
+                <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-emerald-400">
+                  01 / CONSCIOUS COMMERCE
                 </div>
                 <h2 className="heading-future font-extrabold uppercase text-3xl sm:text-5xl leading-[0.98]">
-                  PURE PRODUCTS,
+                  CONSCIOUS
                   <br />
-                  YOUR IMPACT
+                  CATALOG
                 </h2>
                 {activeMission && (
                   <p className="text-xs font-mono text-emerald-300 pt-1">
@@ -692,128 +710,154 @@ export function App() {
         />
       </main>
 
-      <CartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        items={cartItems}
-        causes={causes}
-        onUpdateQuantity={handleUpdateQuantity}
-        onUpdateItemCause={handleUpdateItemCause}
-        onRemoveItem={handleRemoveItem}
-        onProceedToCheckout={() => {
-          setIsCartOpen(false);
-          setIsCheckoutOpen(true);
-        }}
-      />
+      <Suspense fallback={null}>
+        {isCartOpen && (
+          <CartDrawer
+            isOpen={isCartOpen}
+            onClose={() => setIsCartOpen(false)}
+            items={cartItems}
+            causes={causes}
+            onUpdateQuantity={handleUpdateQuantity}
+            onUpdateItemCause={handleUpdateItemCause}
+            onRemoveItem={handleRemoveItem}
+            onProceedToCheckout={() => {
+              setIsCartOpen(false);
+              setIsCheckoutOpen(true);
+            }}
+          />
+        )}
 
-      <ProductDetailModal
-        product={selectedProduct}
-        initialCauseId={modalInitialCauseId}
-        onClose={() => {
-          setSelectedProduct(null);
-          setModalInitialCauseId(undefined);
-        }}
-        onAddToCart={(p, qty, cId) => handleAddToCart(p, cId, qty)}
-        causes={causes}
-      />
+        {selectedProduct && (
+          <ProductDetailModal
+            product={selectedProduct}
+            initialCauseId={modalInitialCauseId}
+            onClose={() => {
+              setSelectedProduct(null);
+              setModalInitialCauseId(undefined);
+            }}
+            onAddToCart={(p, qty, cId) => handleAddToCart(p, cId, qty)}
+            causes={causes}
+          />
+        )}
 
-      <CheckoutModal
-        isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-        items={cartItems}
-        causes={causes}
-        memberUser={memberUser}
-        onStartPayment={(draft) => {
-          setOrderDraft(draft);
-          setIsCheckoutOpen(false);
-          setIsPaymentOpen(true);
-        }}
-      />
+        {isCheckoutOpen && (
+          <CheckoutModal
+            isOpen={isCheckoutOpen}
+            onClose={() => setIsCheckoutOpen(false)}
+            items={cartItems}
+            causes={causes}
+            memberUser={memberUser}
+            onStartPayment={(draft) => {
+              setOrderDraft(draft);
+              setIsCheckoutOpen(false);
+              setIsPaymentOpen(true);
+            }}
+          />
+        )}
 
-      <PaymentGatewayModal
-        isOpen={isPaymentOpen}
-        onClose={() => setIsPaymentOpen(false)}
-        orderDraft={orderDraft}
-        onPaymentSuccess={handlePaymentSuccess}
-      />
+        {isPaymentOpen && (
+          <PaymentGatewayModal
+            isOpen={isPaymentOpen}
+            onClose={() => setIsPaymentOpen(false)}
+            orderDraft={orderDraft}
+            onPaymentSuccess={handlePaymentSuccess}
+          />
+        )}
 
-      <OrderSuccessModal
-        order={completedOrder}
-        onClose={() => setCompletedOrder(null)}
-        onLaunchDigital={(item) => {
-          setCompletedOrder(null);
-          setActiveDigitalReader(item);
-        }}
-        onLogPdfDownload={(ordNum) => logTelemetry('pdf_download', ordNum)}
-      />
+        {completedOrder && (
+          <OrderSuccessModal
+            order={completedOrder}
+            onClose={() => setCompletedOrder(null)}
+            onLaunchDigital={(item) => {
+              setCompletedOrder(null);
+              setActiveDigitalReader(item);
+            }}
+            onLogPdfDownload={(ordNum) => logTelemetry('pdf_download', ordNum)}
+          />
+        )}
 
-      <OrderTrackLedgerModal
-        isOpen={isTrackLedgerOpen}
-        initialTab={trackLedgerTab}
-        onClose={() => setIsTrackLedgerOpen(false)}
-        causes={causes}
-        onAddUnlockedItems={mergeUnlockedItems}
-        onLaunchDigital={(item) => {
-          setIsTrackLedgerOpen(false);
-          setActiveDigitalReader(item);
-        }}
-        onLogPdfDownload={(ordNum) => logTelemetry('pdf_download', ordNum)}
-      />
+        {isTrackLedgerOpen && (
+          <OrderTrackLedgerModal
+            isOpen={isTrackLedgerOpen}
+            initialTab={trackLedgerTab}
+            onClose={() => setIsTrackLedgerOpen(false)}
+            causes={causes}
+            onAddUnlockedItems={mergeUnlockedItems}
+            onLaunchDigital={(item) => {
+              setIsTrackLedgerOpen(false);
+              setActiveDigitalReader(item);
+            }}
+            onLogPdfDownload={(ordNum) => logTelemetry('pdf_download', ordNum)}
+          />
+        )}
 
-      <DigitalLibraryModal
-        isOpen={isLibraryOpen}
-        onClose={() => setIsLibraryOpen(false)}
-        libraryItems={unlockedLibrary}
-        onAddUnlockedItems={mergeUnlockedItems}
-        onLaunchItem={(item) => {
-          setIsLibraryOpen(false);
-          setActiveDigitalReader(item);
-        }}
-      />
+        {isLibraryOpen && (
+          <DigitalLibraryModal
+            isOpen={isLibraryOpen}
+            onClose={() => setIsLibraryOpen(false)}
+            libraryItems={unlockedLibrary}
+            onAddUnlockedItems={mergeUnlockedItems}
+            onLaunchItem={(item) => {
+              setIsLibraryOpen(false);
+              setActiveDigitalReader(item);
+            }}
+          />
+        )}
 
-      <DigitalReaderModal
-        item={activeDigitalReader}
-        onClose={() => setActiveDigitalReader(null)}
-      />
+        {activeDigitalReader && (
+          <DigitalReaderModal
+            item={activeDigitalReader}
+            onClose={() => setActiveDigitalReader(null)}
+          />
+        )}
 
-      <MissionDocumentModal
-        causeId={readingMissionCauseId}
-        causes={causes}
-        onClose={() => setReadingMissionCauseId(null)}
-        onSelectMission={(cId) => {
-          setReadingMissionCauseId(cId);
-          logTelemetry('mission_read', cId);
-        }}
-        onFundMission={(cId) => {
-          setSelectedCauseId(cId);
-          setReadingMissionCauseId(null);
-          setTimeout(() => {
-            document.getElementById('catalog-grid')?.scrollIntoView({ behavior: 'smooth' });
-          }, 120);
-        }}
-      />
+        {readingMissionCauseId && (
+          <MissionDocumentModal
+            causeId={readingMissionCauseId}
+            causes={causes}
+            onClose={() => setReadingMissionCauseId(null)}
+            onSelectMission={(cId) => {
+              setReadingMissionCauseId(cId);
+              logTelemetry('mission_read', cId);
+            }}
+            onFundMission={(cId) => {
+              setSelectedCauseId(cId);
+              setReadingMissionCauseId(null);
+              setTimeout(() => {
+                document.getElementById('catalog-grid')?.scrollIntoView({ behavior: 'smooth' });
+              }, 120);
+            }}
+          />
+        )}
 
-      <IndiaImpactMapModal
-        isOpen={isIndiaMapOpen}
-        onClose={() => setIsIndiaMapOpen(false)}
-        causes={causes}
-      />
+        {isIndiaMapOpen && (
+          <IndiaImpactMapModal
+            isOpen={isIndiaMapOpen}
+            onClose={() => setIsIndiaMapOpen(false)}
+            causes={causes}
+          />
+        )}
 
-      <NationalProgramsModal
-        isOpen={isProgramsOpen}
-        initialTab={programsTab}
-        onClose={() => setIsProgramsOpen(false)}
-        causes={causes}
-      />
+        {isProgramsOpen && (
+          <NationalProgramsModal
+            isOpen={isProgramsOpen}
+            initialTab={programsTab}
+            onClose={() => setIsProgramsOpen(false)}
+            causes={causes}
+          />
+        )}
 
-      <ShareEarnModal
-        isOpen={shareModalOpen}
-        onClose={() => setShareModalOpen(false)}
-        product={shareProduct}
-        memberUser={memberUser}
-        commissionPct={refCommissionPct}
-        onOpenAccount={() => navigateTo('/account')}
-      />
+        {shareModalOpen && (
+          <ShareEarnModal
+            isOpen={shareModalOpen}
+            onClose={() => setShareModalOpen(false)}
+            product={shareProduct}
+            memberUser={memberUser}
+            commissionPct={refCommissionPct}
+            onOpenAccount={() => navigateTo('/account')}
+          />
+        )}
+      </Suspense>
 
       <Footer
         onOpenMissionDoc={(cId) => {

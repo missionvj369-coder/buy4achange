@@ -69,8 +69,8 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* EXACT HAPE.IO MINIMAL FLOATING TOP CHROME — ZERO CLUTTER */}
       <header className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
         {invitedByName && (
-          <div className="pointer-events-auto bg-black/85 backdrop-blur-md border-b border-emerald-400/25 px-3 py-1 text-center text-[10px] font-mono uppercase tracking-[0.14em] text-emerald-300">
-            Invited by <strong className="text-white">{invitedByName}</strong>
+          <div className="pointer-events-auto bg-black/90 border-b border-emerald-400/25 px-3 py-1 text-center text-[10px] font-mono uppercase tracking-[0.14em] text-emerald-300">
+            Invited by <strong className="text-white">{invitedByName}</strong> · Conscious Commerce
           </div>
         )}
 
@@ -99,10 +99,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
-          {/* Top-Center: Ultra-Minimal Micro-Label (Exact Hape Center Label) */}
+          {/* Top-Center: Ultra-Minimal Micro-Label */}
           {!scrolled && (
             <div className="hidden md:block text-[10px] font-mono uppercase tracking-[0.24em] font-bold text-black/85 select-none">
-              UNIVERSAL GUARD TRUST · INDIA
+              CONSCIOUS COMMERCE · UGT INDIA
             </div>
           )}
 
@@ -153,7 +153,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {menuOpen && (
         <div className="fixed inset-0 z-[70] flex justify-end">
           <div
-            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/80"
             onClick={() => setMenuOpen(false)}
           />
           <aside className="relative w-full max-w-sm bg-[#03140D] border-l border-white/12 text-white h-full flex flex-col justify-between overflow-y-auto p-6 sm:p-8 shadow-2xl">

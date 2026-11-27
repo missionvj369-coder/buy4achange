@@ -32,11 +32,12 @@ export const Footer: React.FC<FooterProps> = ({
       <div className="max-w-[1380px] mx-auto px-4 sm:px-8 lg:px-10 pt-14 pb-10">
         {/* Exact Hape.io Editorial Quote + Connect With Us 2-Column Lockup */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-14 items-start">
-          {/* Left: Monumental Manifesto Quote */}
+          {/* Left: Monumental Conscious Commerce Manifesto */}
           <div className="lg:col-span-5 space-y-3">
             <div className="heading-future font-extrabold uppercase text-2xl sm:text-3xl leading-[1.04] max-w-md">
-              EVERY PURCHASE BUILDS
-              <br />A LIVING INDIA.
+              CONSCIOUS COMMERCE.
+              <br />
+              EVERY PURCHASE BUILDS A LIVING INDIA.
             </div>
             <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-emerald-300/70">
               Universal Guard Trust · UGT India

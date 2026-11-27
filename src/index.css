@@ -37,14 +37,14 @@
 }
 
 /*
- * HAPE-GRADE LIVING INDIA 3D STUDIO SYSTEM
- * Continuous deep emerald velvet studio (#083B28 -> #02140D -> #000000) +
- * analog film grain + monumental typography + pill-and-circle chrome + sculpted keycap.
+ * CONSCIOUS COMMERCE · LIVING INDIA 3D STUDIO SYSTEM
+ * Engineered for instant load & zero-lag 60fps scrolling on every device,
+ * including low-end & older smartphones (zero SVG feTurbulence repaint, zero backdrop-blur jank).
  */
 @keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
-  70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  0% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.25); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
 @keyframes scroll-wheel {
@@ -55,27 +55,20 @@
 
 @keyframes mote-float {
   0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.35; }
-  50% { transform: translate3d(8px, -18px, 0); opacity: 0.9; }
+  50% { transform: translate3d(6px, -14px, 0); opacity: 0.85; }
 }
 
-/* Subtle persistent analog cinema film grain */
-.studio-grain::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 60;
-  opacity: 0.055;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+/* Pure zero-overhead wrapper (removed fixed SVG feTurbulence overlay that lagged old devices) */
+.studio-grain {
+  position: relative;
 }
 
-/* Continuous Emerald-to-Obsidian Studio Flow (exact Hape atmosphere adapted to Living India) */
+/* Continuous Emerald-to-Obsidian Studio Flow */
 .living-india-studio {
-  background:
-    radial-gradient(ellipse 75% 55% at 50% 24%, #0C583B 0%, #063120 46%, #02140D 82%, #000000 100%);
+  background: radial-gradient(ellipse 75% 55% at 50% 24%, #0C583B 0%, #063120 46%, #02140D 82%, #000000 100%);
 }
 
-/* Signature Hape Stadium Pill + Solid White Circle Icon Badge */
+/* Signature Stadium Pill + Solid White Circle Icon Badge (GPU-light, zero backdrop-blur lag) */
 .pill-hape-cta {
   display: inline-flex;
   align-items: center;
@@ -83,22 +76,21 @@
   gap: 0.75rem;
   padding: 0.32rem 0.35rem 0.32rem 1.15rem;
   border-radius: 9999px;
-  background: rgba(2, 16, 11, 0.58);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(12px);
+  background: rgba(2, 16, 11, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #FFFFFF;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.75);
-  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.75);
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .pill-hape-cta:hover {
   transform: translateY(-1px);
-  background: rgba(2, 20, 14, 0.82);
-  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(3, 24, 16, 0.96);
+  border-color: rgba(52, 211, 153, 0.55);
 }
 
 .pill-hape-circle {
@@ -111,34 +103,31 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform 0.2s ease, background 0.2s ease;
+  transition: transform 0.18s ease, background-color 0.18s ease;
 }
 
 .pill-hape-cta:hover .pill-hape-circle {
-  transform: scale(1.06);
+  transform: scale(1.05);
   background: #34D399;
 }
 
-/* Sculpted Beveled Black Keycap (Exact HAPEBAR style) */
+/* Sculpted Beveled Black Keycap */
 .keycap-3d {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.5rem 1.5rem;
+  padding: 0.48rem 1.45rem;
   border-radius: 9999px;
   background: linear-gradient(180deg, #0E1512 0%, #030705 100%);
   border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow:
-    0 4px 0 #000000,
-    0 12px 24px rgba(0, 0, 0, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 0 #000000, 0 10px 18px rgba(0, 0, 0, 0.65);
   color: #FFFFFF;
   font-family: 'Space Grotesk', sans-serif;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.2s ease;
+  transition: transform 0.12s ease, border-color 0.18s ease;
 }
 
 .keycap-3d:hover {
@@ -147,47 +136,22 @@
 
 .keycap-3d:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #000000, 0 4px 10px rgba(0, 0, 0, 0.65);
 }
 
-/* Subtle 3D Tilt Cards with Specular Highlight */
+/* Lightweight Hardware-Safe Tilt Card (No VRAM-heavy permanent will-change) */
 .tilt-3d-card {
   position: relative;
-  transform-style: preserve-3d;
-  will-change: transform;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
-}
-
-.tilt-3d-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 2;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  background: radial-gradient(
-    360px circle at var(--mx, 50%) var(--my, 20%),
-    rgba(255, 255, 255, 0.12),
-    rgba(16, 185, 129, 0.05) 35%,
-    transparent 70%
-  );
-}
-
-.tilt-3d-card:hover::before {
-  opacity: 1;
+  transition: transform 0.2s ease-out, border-color 0.2s ease;
 }
 
 .studio-card-3d {
-  background: linear-gradient(175deg, rgba(6, 36, 25, 0.72) 0%, rgba(2, 15, 10, 0.92) 100%);
+  background: linear-gradient(175deg, rgba(6, 36, 25, 0.85) 0%, rgba(2, 15, 10, 0.96) 100%);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 16px 32px -20px rgba(0, 0, 0, 0.85);
 }
 
 .studio-card-3d:hover {
-  border-color: rgba(52, 211, 153, 0.45);
-  box-shadow: 0 28px 56px -20px rgba(0, 0, 0, 0.92), 0 0 28px -10px rgba(16, 185, 129, 0.32);
+  border-color: rgba(52, 211, 153, 0.48);
 }
 
 /* Preserved utility classes for Admin/Seller/Member portals */
@@ -199,7 +163,7 @@
 .obsidian-deck {
   background: linear-gradient(145deg, #04150E 0%, #08271B 55%, #03110B 100%);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.85);
 }
 
 .futuristic-obsidian-bg {
@@ -215,18 +179,18 @@
   overflow: hidden;
   background: #FFFFFF;
   border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 8px 24px -16px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.14);
 }
 
 .btn-future-primary {
   background: linear-gradient(135deg, #10B981 0%, #059669 100%);
   color: #FFFFFF;
-  box-shadow: 0 10px 24px -8px rgba(16, 185, 129, 0.5);
-  transition: transform 0.18s ease, filter 0.18s ease;
+  box-shadow: 0 8px 18px -8px rgba(16, 185, 129, 0.48);
+  transition: transform 0.16s ease, filter 0.16s ease;
 }
 
 .btn-future-primary:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.06);
   transform: translateY(-1px);
 }
 
@@ -241,7 +205,7 @@
   height: 6px;
   border-radius: 9999px;
   background-color: #34D399;
-  animation: pulse-ring 2.2s infinite;
+  animation: pulse-ring 2.2s ease-in-out infinite;
 }
 
 .progress-future {
@@ -254,6 +218,12 @@
 
 .mote-dot {
   animation: mote-float 7s ease-in-out infinite;
+}
+
+/* Paint containment on below-the-fold sections for ultra-smooth low-end scrolling */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 720px;
 }
 
 @media (prefers-reduced-motion: reduce) {
