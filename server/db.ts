@@ -853,7 +853,7 @@ export function updateOrderPaymentStatusByPaymentId(paymentId: string, paymentSt
 }
 
 // --- Open-Source Payment Gateway Configuration (SQLite + Env Overrides) ---
-export type GatewayMode = 'direct_upi' | 'hyperswitch_sandbox' | 'hyperswitch_live';
+export type GatewayMode = 'direct_upi' | 'razorpay' | 'hyperswitch_sandbox' | 'hyperswitch_live';
 
 export interface PaymentGatewayConfig {
   mode: GatewayMode;
@@ -862,6 +862,9 @@ export interface PaymentGatewayConfig {
   hyperswitch_publishable_key: string;
   hyperswitch_profile_id: string;
   hyperswitch_webhook_hash_key: string;
+  razorpay_key_id: string;
+  razorpay_key_secret: string;
+  razorpay_webhook_secret: string;
   merchant_upi_vpa: string;
   merchant_name: string;
   currency: string;
@@ -877,6 +880,9 @@ const DEFAULT_GATEWAY_CONFIG: PaymentGatewayConfig = {
   hyperswitch_publishable_key: process.env.HYPERSWITCH_PUBLISHABLE_KEY || '',
   hyperswitch_profile_id: process.env.HYPERSWITCH_PROFILE_ID || '',
   hyperswitch_webhook_hash_key: process.env.HYPERSWITCH_WEBHOOK_HASH_KEY || '',
+  razorpay_key_id: process.env.RAZORPAY_KEY_ID || '',
+  razorpay_key_secret: process.env.RAZORPAY_KEY_SECRET || '',
+  razorpay_webhook_secret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
   merchant_upi_vpa: process.env.MERCHANT_UPI_VPA || 'ugtindia@upi',
   merchant_name: process.env.MERCHANT_NAME || 'Buy4AChange UGT India',
   currency: process.env.PAYMENT_CURRENCY || 'INR',
@@ -899,6 +905,9 @@ export function getGatewayConfig(): PaymentGatewayConfig {
     hyperswitch_publishable_key: map.hyperswitch_publishable_key ?? DEFAULT_GATEWAY_CONFIG.hyperswitch_publishable_key,
     hyperswitch_profile_id: map.hyperswitch_profile_id ?? DEFAULT_GATEWAY_CONFIG.hyperswitch_profile_id,
     hyperswitch_webhook_hash_key: map.hyperswitch_webhook_hash_key ?? DEFAULT_GATEWAY_CONFIG.hyperswitch_webhook_hash_key,
+    razorpay_key_id: map.razorpay_key_id ?? DEFAULT_GATEWAY_CONFIG.razorpay_key_id,
+    razorpay_key_secret: map.razorpay_key_secret ?? DEFAULT_GATEWAY_CONFIG.razorpay_key_secret,
+    razorpay_webhook_secret: map.razorpay_webhook_secret ?? DEFAULT_GATEWAY_CONFIG.razorpay_webhook_secret,
     merchant_upi_vpa: map.merchant_upi_vpa ?? DEFAULT_GATEWAY_CONFIG.merchant_upi_vpa,
     merchant_name: map.merchant_name ?? DEFAULT_GATEWAY_CONFIG.merchant_name,
     currency: map.currency ?? DEFAULT_GATEWAY_CONFIG.currency,
@@ -926,6 +935,18 @@ export function saveGatewayConfig(updates: Partial<PaymentGatewayConfig>): Payme
         : updates.hyperswitch_webhook_hash_key === ''
         ? ''
         : current.hyperswitch_webhook_hash_key,
+    razorpay_key_secret:
+      updates.razorpay_key_secret && !updates.razorpay_key_secret.startsWith('••••')
+        ? updates.razorpay_key_secret.trim()
+        : updates.razorpay_key_secret === ''
+        ? ''
+        : current.razorpay_key_secret,
+    razorpay_webhook_secret:
+      updates.razorpay_webhook_secret && !updates.razorpay_webhook_secret.startsWith('••••')
+        ? updates.razorpay_webhook_secret.trim()
+        : updates.razorpay_webhook_secret === ''
+        ? ''
+        : current.razorpay_webhook_secret,
   };
 
   const upsert = db.prepare('INSERT OR REPLACE INTO gateway_settings (key, value) VALUES (?, ?)');
@@ -936,6 +957,9 @@ export function saveGatewayConfig(updates: Partial<PaymentGatewayConfig>): Payme
     ['hyperswitch_publishable_key', merged.hyperswitch_publishable_key.trim()],
     ['hyperswitch_profile_id', merged.hyperswitch_profile_id.trim()],
     ['hyperswitch_webhook_hash_key', merged.hyperswitch_webhook_hash_key],
+    ['razorpay_key_id', (merged.razorpay_key_id || '').trim()],
+    ['razorpay_key_secret', merged.razorpay_key_secret],
+    ['razorpay_webhook_secret', merged.razorpay_webhook_secret],
     ['merchant_upi_vpa', merged.merchant_upi_vpa.trim()],
     ['merchant_name', merged.merchant_name.trim()],
     ['currency', merged.currency.trim() || 'INR'],

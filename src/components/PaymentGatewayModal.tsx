@@ -22,8 +22,10 @@ interface PaymentGatewayModalProps {
 }
 
 interface PublicGatewayConfig {
-  mode: 'direct_upi' | 'hyperswitch_sandbox' | 'hyperswitch_live';
-  hyperswitchReady: boolean;
+  mode: 'direct_upi' | 'razorpay' | 'hyperswitch_sandbox' | 'hyperswitch_live';
+  hyperswitchReady?: boolean;
+  razorpayActive?: boolean;
+  razorpayKeyId?: string | null;
   publishableKey: string | null;
   backendUrl: string | null;
   sdkUrl: string | null;
@@ -40,6 +42,7 @@ interface PublicGatewayConfig {
 declare global {
   interface Window {
     Hyper?: (publishableKey: string, options?: Record<string, any>) => any;
+    Razorpay?: new (options: Record<string, any>) => { open: () => void };
   }
 }
 
@@ -76,6 +79,16 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
   const [copiedVpa, setCopiedVpa] = useState(false);
   const [qrFailed, setQrFailed] = useState(false);
 
+  // Native Razorpay Auto-Verify Checkout state
+  const [rzpIntent, setRzpIntent] = useState<{
+    razorpayOrderId: string;
+    razorpayKeyId: string;
+    amountPaise: number;
+    currency: string;
+    merchantName: string;
+    transactionRef: string;
+  } | null>(null);
+
   // Hyperswitch Unified Checkout state
   const [hsIntent, setHsIntent] = useState<{
     paymentId: string;
@@ -95,6 +108,7 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
     const initCheckout = async () => {
       setLoadingConfig(true);
       setError(null);
+      setRzpIntent(null);
       setHsIntent(null);
       setHsMounted(false);
       setQrFailed(false);
@@ -128,7 +142,16 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
           throw new Error(intentData.error || 'Could not initialize payment session');
         }
 
-        if (intentData.provider === 'hyperswitch' && intentData.clientSecret) {
+        if (intentData.provider === 'razorpay' && intentData.razorpayOrderId) {
+          setRzpIntent({
+            razorpayOrderId: intentData.razorpayOrderId,
+            razorpayKeyId: intentData.razorpayKeyId,
+            amountPaise: intentData.amountPaise || Math.round(orderDraft.totalAmount * 100),
+            currency: intentData.currency || 'INR',
+            merchantName: intentData.merchantName || 'Buy4AChange UGT India',
+            transactionRef: intentData.transactionRef || intentData.razorpayOrderId,
+          });
+        } else if (intentData.provider === 'hyperswitch' && intentData.clientSecret) {
           setHsIntent({
             paymentId: intentData.paymentId,
             clientSecret: intentData.clientSecret,
@@ -202,6 +225,72 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
 
   const cleanUtr = utrNumber.replace(/\D/g, '');
   const isUtrValid = /^\d{12}$/.test(cleanUtr);
+
+  const handleLaunchRazorpay = async () => {
+    if (!rzpIntent) return;
+    setProcessing(true);
+    setError(null);
+    try {
+      await loadExternalScript('https://checkout.razorpay.com/v1/checkout.js');
+      if (!window.Razorpay) {
+        throw new Error('Could not load Razorpay Checkout SDK.');
+      }
+
+      const rzp = new window.Razorpay({
+        key: rzpIntent.razorpayKeyId,
+        amount: rzpIntent.amountPaise,
+        currency: rzpIntent.currency,
+        name: rzpIntent.merchantName,
+        description: `Buy4AChange Conscious Commerce Order`,
+        order_id: rzpIntent.razorpayOrderId,
+        prefill: {
+          name: orderDraft.customerName || '',
+          email: orderDraft.customerEmail || '',
+          contact: orderDraft.customerPhone || '',
+        },
+        theme: {
+          color: '#059669',
+        },
+        modal: {
+          ondismiss: () => {
+            setProcessing(false);
+          },
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            const verifyRes = await fetch('/api/payment/confirm', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                provider: 'razorpay',
+                amount: orderDraft.totalAmount,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok || !verifyData.success) {
+              throw new Error(verifyData.error || 'Payment signature verification failed.');
+            }
+            setProcessing(false);
+            onPaymentSuccess(verifyData);
+          } catch (verErr: any) {
+            setProcessing(false);
+            setError(verErr.message || 'Could not verify Razorpay payment.');
+          }
+        },
+      });
+      rzp.open();
+    } catch (err: any) {
+      setProcessing(false);
+      setError(err.message || 'Could not launch Razorpay Checkout.');
+    }
+  };
 
   const handleHyperswitchConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -294,10 +383,18 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
             </div>
             <div>
               <div className="text-gray-900 font-bold text-sm">
-                {hsIntent ? 'Verified Gateway Checkout' : 'Direct UPI Payment'}
+                {rzpIntent
+                  ? 'Razorpay Instant Checkout'
+                  : hsIntent
+                  ? 'Verified Gateway Checkout'
+                  : 'Direct UPI Payment'}
               </div>
               <p className="text-[11px] text-gray-500">
-                {hsIntent ? 'Live Payment Processor Connected' : 'Real Payment Verification Required'}
+                {rzpIntent
+                  ? 'Automatic UPI, Card & NetBanking Confirmation'
+                  : hsIntent
+                  ? 'Live Payment Processor Connected'
+                  : 'Real Payment Verification Required'}
               </p>
             </div>
           </div>
@@ -324,6 +421,55 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
             <div className="py-12 flex flex-col items-center justify-center space-y-3 text-gray-600 text-xs">
               <RefreshCw className="w-6 h-6 text-[#166534] animate-spin" />
               <span>Initializing secure payment session...</span>
+            </div>
+          ) : rzpIntent ? (
+            /* NATIVE RAZORPAY AUTO-VERIFIED CHECKOUT (0% UPI MDR + INSTANT CONFIRMATION) */
+            <div className="space-y-4">
+              {error && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start space-x-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <div className="p-4 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] space-y-2.5 text-xs">
+                <div className="flex items-center space-x-2 text-[#166534] font-bold">
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>Instant Auto-Verified Checkout via Razorpay</span>
+                </div>
+                <p className="text-gray-700 leading-relaxed">
+                  Pay securely via <strong>UPI QR, Google Pay, PhonePe, Paytm, Credit/Debit Card, or NetBanking</strong>. Your order confirms automatically in seconds, unlocks eBooks instantly, and records your Living India mission impact!
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] font-mono text-[#166534]">
+                  <span className="px-2 py-0.5 rounded bg-white border border-[#BBF7D0]">UPI / QR (0% Fee)</span>
+                  <span className="px-2 py-0.5 rounded bg-white border border-[#BBF7D0]">GPay · PhonePe · Paytm</span>
+                  <span className="px-2 py-0.5 rounded bg-white border border-[#BBF7D0]">Cards &amp; NetBanking</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLaunchRazorpay}
+                disabled={processing}
+                className="w-full py-3.5 rounded-xl bg-[#166534] hover:bg-[#14532D] disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center space-x-2 shadow-md"
+              >
+                {processing ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <span>Waiting for Razorpay Confirmation...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4" />
+                    <span>Pay ₹{orderDraft.totalAmount.toLocaleString('en-IN')} via Razorpay</span>
+                  </>
+                )}
+              </button>
+
+              <div className="text-center text-[11px] text-gray-500">
+                256-bit SSL · Cryptographic HMAC-SHA256 Server Verification · Order Ref:{' '}
+                <span className="font-mono text-gray-700">{rzpIntent.razorpayOrderId}</span>
+              </div>
             </div>
           ) : hsIntent ? (
             /* LIVE HYPERSWITCH UNIFIED CHECKOUT */

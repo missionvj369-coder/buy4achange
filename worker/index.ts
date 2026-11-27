@@ -14,11 +14,14 @@ export interface Env {
   HYPERSWITCH_PUBLISHABLE_KEY?: string;
   HYPERSWITCH_PROFILE_ID?: string;
   HYPERSWITCH_WEBHOOK_HASH_KEY?: string;
+  RAZORPAY_KEY_ID?: string;
+  RAZORPAY_KEY_SECRET?: string;
+  RAZORPAY_WEBHOOK_SECRET?: string;
   MERCHANT_UPI_VPA?: string;
   MERCHANT_NAME?: string;
 }
 
-type GatewayMode = 'direct_upi' | 'hyperswitch_sandbox' | 'hyperswitch_live';
+type GatewayMode = 'direct_upi' | 'razorpay' | 'hyperswitch_sandbox' | 'hyperswitch_live';
 
 interface PaymentGatewayConfig {
   mode: GatewayMode;
@@ -27,6 +30,9 @@ interface PaymentGatewayConfig {
   hyperswitch_publishable_key: string;
   hyperswitch_profile_id: string;
   hyperswitch_webhook_hash_key: string;
+  razorpay_key_id: string;
+  razorpay_key_secret: string;
+  razorpay_webhook_secret: string;
   merchant_upi_vpa: string;
   merchant_name: string;
   currency: string;
@@ -38,7 +44,7 @@ interface PaymentGatewayConfig {
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Webhook-Signature-512',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Webhook-Signature-512, X-Razorpay-Signature',
 };
 
 function json(data: unknown, status = 200): Response {
@@ -146,6 +152,18 @@ function isHyperswitchConfigured(cfg: PaymentGatewayConfig): boolean {
   );
 }
 
+function isRazorpayConfigured(cfg: PaymentGatewayConfig): boolean {
+  return (
+    cfg.mode === 'razorpay' &&
+    Boolean(cfg.razorpay_key_id) &&
+    Boolean(cfg.razorpay_key_secret)
+  );
+}
+
+function razorpayAuthHeader(keyId: string, keySecret: string): string {
+  return `Basic ${btoa(`${keyId}:${keySecret}`)}`;
+}
+
 function validateLuhn(cardNumber: string): boolean {
   const digits = cardNumber.replace(/\D/g, '');
   if (digits.length < 13 || digits.length > 19) return false;
@@ -200,6 +218,9 @@ async function getGatewayConfig(env: Env): Promise<PaymentGatewayConfig> {
     hyperswitch_publishable_key: map.hyperswitch_publishable_key ?? env.HYPERSWITCH_PUBLISHABLE_KEY ?? '',
     hyperswitch_profile_id: map.hyperswitch_profile_id ?? env.HYPERSWITCH_PROFILE_ID ?? '',
     hyperswitch_webhook_hash_key: map.hyperswitch_webhook_hash_key ?? env.HYPERSWITCH_WEBHOOK_HASH_KEY ?? '',
+    razorpay_key_id: map.razorpay_key_id ?? env.RAZORPAY_KEY_ID ?? '',
+    razorpay_key_secret: map.razorpay_key_secret ?? env.RAZORPAY_KEY_SECRET ?? '',
+    razorpay_webhook_secret: map.razorpay_webhook_secret ?? env.RAZORPAY_WEBHOOK_SECRET ?? '',
     merchant_upi_vpa: map.merchant_upi_vpa ?? env.MERCHANT_UPI_VPA ?? 'ugtindia@upi',
     merchant_name: map.merchant_name ?? env.MERCHANT_NAME ?? 'Buy4AChange UGT India',
     currency: map.currency ?? 'INR',
@@ -226,6 +247,18 @@ async function saveGatewayConfig(env: Env, updates: Partial<PaymentGatewayConfig
         : updates.hyperswitch_webhook_hash_key === ''
         ? ''
         : current.hyperswitch_webhook_hash_key,
+    razorpay_key_secret:
+      updates.razorpay_key_secret && !updates.razorpay_key_secret.startsWith('••••')
+        ? updates.razorpay_key_secret.trim()
+        : updates.razorpay_key_secret === ''
+        ? ''
+        : current.razorpay_key_secret,
+    razorpay_webhook_secret:
+      updates.razorpay_webhook_secret && !updates.razorpay_webhook_secret.startsWith('••••')
+        ? updates.razorpay_webhook_secret.trim()
+        : updates.razorpay_webhook_secret === ''
+        ? ''
+        : current.razorpay_webhook_secret,
   };
 
   const pairs: [string, string][] = [
@@ -235,6 +268,9 @@ async function saveGatewayConfig(env: Env, updates: Partial<PaymentGatewayConfig
     ['hyperswitch_publishable_key', merged.hyperswitch_publishable_key.trim()],
     ['hyperswitch_profile_id', merged.hyperswitch_profile_id.trim()],
     ['hyperswitch_webhook_hash_key', merged.hyperswitch_webhook_hash_key],
+    ['razorpay_key_id', (merged.razorpay_key_id || '').trim()],
+    ['razorpay_key_secret', merged.razorpay_key_secret],
+    ['razorpay_webhook_secret', merged.razorpay_webhook_secret],
     ['merchant_upi_vpa', merged.merchant_upi_vpa.trim()],
     ['merchant_name', merged.merchant_name.trim()],
     ['currency', merged.currency.trim() || 'INR'],
@@ -506,9 +542,13 @@ export default {
       if (pathname === '/api/payment/config/public' && request.method === 'GET') {
         const cfg = await getGatewayConfig(env);
         const hyperswitchActive = isHyperswitchConfigured(cfg);
+        const razorpayActive = isRazorpayConfigured(cfg);
         return json({
           mode: cfg.mode,
           hyperswitchActive,
+          hyperswitchReady: hyperswitchActive,
+          razorpayActive,
+          razorpayKeyId: razorpayActive ? cfg.razorpay_key_id : null,
           publishableKey: hyperswitchActive ? cfg.hyperswitch_publishable_key : null,
           backendUrl: hyperswitchActive ? cfg.hyperswitch_base_url : null,
           sdkUrl: hyperswitchActive ? getHyperswitchSdkUrl(cfg) : null,
@@ -532,6 +572,73 @@ export default {
 
         const cfg = await getGatewayConfig(env);
         const orderRef = `B4C_${Date.now()}_${Math.floor(Math.random() * 900 + 100)}`;
+
+        // 1. NATIVE RAZORPAY ORDER CREATION (0% UPI MDR + Instant Cryptographic Auto-Confirm)
+        if (isRazorpayConfigured(cfg)) {
+          const rzpPayload = {
+            amount: Math.round(numericAmount * 100),
+            currency: (body.currency || cfg.currency || 'INR').toUpperCase(),
+            receipt: orderRef,
+            notes: {
+              store: 'Buy4AChange',
+              network: 'UGT India (ugtindia.space)',
+              cause_id: String(body.causeId || 'general'),
+              customer_name: String(body.customerName || ''),
+              customer_email: String(body.customerEmail || ''),
+            },
+          };
+
+          const rzpResp = await fetch('https://api.razorpay.com/v1/orders', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: razorpayAuthHeader(cfg.razorpay_key_id, cfg.razorpay_key_secret),
+            },
+            body: JSON.stringify(rzpPayload),
+          });
+          const rzpOrder: any = await rzpResp.json().catch(() => ({}));
+          if (!rzpResp.ok || !rzpOrder?.id) {
+            return json(
+              {
+                error:
+                  rzpOrder?.error?.description ||
+                  rzpOrder?.error?.reason ||
+                  `Razorpay order creation failed (HTTP ${rzpResp.status})`,
+              },
+              502
+            );
+          }
+
+          await env.BUY4ACHANGE_DB.prepare(
+            `INSERT INTO payment_transactions (id, order_id, amount, currency, gateway, transaction_ref, status, method_details, webhook_payload)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+            .bind(
+              rzpOrder.id,
+              orderRef,
+              numericAmount,
+              rzpPayload.currency,
+              cfg.razorpay_key_id.startsWith('rzp_live_') ? 'RAZORPAY_LIVE' : 'RAZORPAY_TEST',
+              orderRef,
+              'created',
+              JSON.stringify({ provider: 'razorpay', keyId: cfg.razorpay_key_id }),
+              ''
+            )
+            .run();
+
+          return json({
+            success: true,
+            provider: 'razorpay',
+            paymentId: rzpOrder.id,
+            razorpayOrderId: rzpOrder.id,
+            razorpayKeyId: cfg.razorpay_key_id,
+            amount: numericAmount,
+            amountPaise: rzpPayload.amount,
+            currency: rzpPayload.currency,
+            merchantName: cfg.merchant_name || 'Buy4AChange UGT India',
+            transactionRef: orderRef,
+          });
+        }
 
         if (isHyperswitchConfigured(cfg)) {
           const baseUrl = cfg.hyperswitch_base_url.replace(/\/+$/, '');
@@ -629,10 +736,67 @@ export default {
 
       if (pathname === '/api/payment/confirm' && request.method === 'POST') {
         const body: any = await request.json();
+        const cfg = await getGatewayConfig(env);
+
+        // NATIVE RAZORPAY CRYPTOGRAPHIC SIGNATURE AUTO-VERIFICATION (HMAC-SHA256)
+        if (body.provider === 'razorpay' || (body.razorpay_order_id && body.razorpay_payment_id && body.razorpay_signature)) {
+          if (!isRazorpayConfigured(cfg)) {
+            return json({ error: 'Razorpay gateway is not active' }, 400);
+          }
+          const rzpOrderId = String(body.razorpay_order_id || '').trim();
+          const rzpPaymentId = String(body.razorpay_payment_id || '').trim();
+          const rzpSignature = String(body.razorpay_signature || '').trim();
+          if (!rzpOrderId || !rzpPaymentId || !rzpSignature) {
+            return json({ error: 'Missing Razorpay verification parameters.' }, 400);
+          }
+
+          const expectedSig = await hmacHex('SHA-256', cfg.razorpay_key_secret, `${rzpOrderId}|${rzpPaymentId}`);
+          if (!timingSafeEqualStr(rzpSignature, expectedSig)) {
+            return json({ error: 'Razorpay payment signature verification failed.' }, 401);
+          }
+
+          // Fetch live payment details from Razorpay to record actual method (upi/card/netbanking)
+          let methodLabel = 'Razorpay (Auto-Verified)';
+          let rawDetails: any = { razorpay_order_id: rzpOrderId, razorpay_payment_id: rzpPaymentId };
+          try {
+            const pResp = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(rzpPaymentId)}`, {
+              headers: { Authorization: razorpayAuthHeader(cfg.razorpay_key_id, cfg.razorpay_key_secret) },
+            });
+            if (pResp.ok) {
+              const pData: any = await pResp.json();
+              rawDetails = pData;
+              if (pData?.method) {
+                methodLabel = `Razorpay ${String(pData.method).toUpperCase()} (Auto-Verified)`;
+              }
+            }
+          } catch {}
+
+          await env.BUY4ACHANGE_DB.prepare(
+            'UPDATE payment_transactions SET status = ?, transaction_ref = ?, method_details = ?, webhook_payload = ? WHERE id = ?'
+          )
+            .bind('succeeded', rzpPaymentId, JSON.stringify({ method: methodLabel, paymentId: rzpPaymentId }), JSON.stringify(rawDetails), rzpOrderId)
+            .run();
+
+          const txRow: any = await env.BUY4ACHANGE_DB.prepare('SELECT amount, currency FROM payment_transactions WHERE id = ?')
+            .bind(rzpOrderId)
+            .first();
+
+          return json({
+            success: true,
+            transactionId: rzpOrderId,
+            transactionRef: rzpPaymentId,
+            amount: Number(txRow?.amount || (rawDetails?.amount ? rawDetails.amount / 100 : 0)),
+            currency: txRow?.currency || cfg.currency || 'INR',
+            status: 'paid',
+            gateway: cfg.razorpay_key_id.startsWith('rzp_live_') ? 'RAZORPAY_LIVE' : 'RAZORPAY_TEST',
+            paymentMethod: methodLabel,
+            timestamp: new Date().toISOString(),
+          });
+        }
+
         const { paymentId } = body;
         if (!paymentId) return json({ error: 'paymentId is required' }, 400);
 
-        const cfg = await getGatewayConfig(env);
         if (!isHyperswitchConfigured(cfg)) {
           return json({ error: 'Hyperswitch gateway is not active' }, 400);
         }
@@ -772,6 +936,52 @@ export default {
           paymentMethod: `Direct UPI (UTR: ${cleanUtr})`,
           timestamp: new Date().toISOString(),
         });
+      }
+
+      if (pathname === '/api/payment/webhook/razorpay' && request.method === 'POST') {
+        const rawBody = await request.text();
+        const cfg = await getGatewayConfig(env);
+        const signature = request.headers.get('x-razorpay-signature') || '';
+
+        if (cfg.razorpay_webhook_secret) {
+          const expected = await hmacHex('SHA-256', cfg.razorpay_webhook_secret, rawBody);
+          if (!timingSafeEqualStr(signature.trim(), expected)) {
+            return json({ error: 'Invalid Razorpay webhook signature' }, 401);
+          }
+        }
+
+        const event: any = JSON.parse(rawBody || '{}');
+        const eventType = String(event?.event || 'unknown');
+        const paymentObj = event?.payload?.payment?.entity;
+        const rzpOrderId = paymentObj?.order_id;
+        const rzpPaymentId = paymentObj?.id;
+
+        if (rzpOrderId) {
+          if (eventType === 'payment.captured' || eventType === 'order.paid') {
+            await env.BUY4ACHANGE_DB.prepare(
+              'UPDATE payment_transactions SET status = ?, transaction_ref = ?, webhook_payload = ? WHERE id = ?'
+            ).bind('succeeded', rzpPaymentId || rzpOrderId, rawBody, rzpOrderId).run();
+            await env.BUY4ACHANGE_DB.prepare(
+              'UPDATE orders SET payment_status = ?, order_status = CASE WHEN order_status = ? THEN ? ELSE order_status END WHERE payment_id = ? OR payment_id = ?'
+            ).bind('paid', 'Pending Payment Verification', 'Confirmed', rzpOrderId, rzpPaymentId || rzpOrderId).run();
+          } else if (eventType === 'payment.failed') {
+            await env.BUY4ACHANGE_DB.prepare(
+              'UPDATE payment_transactions SET status = ?, webhook_payload = ? WHERE id = ?'
+            ).bind('failed', rawBody, rzpOrderId).run();
+            await env.BUY4ACHANGE_DB.prepare(
+              'UPDATE orders SET payment_status = ? WHERE payment_id = ?'
+            ).bind('failed', rzpOrderId).run();
+          } else if (eventType === 'refund.processed') {
+            await env.BUY4ACHANGE_DB.prepare(
+              'UPDATE payment_transactions SET status = ?, webhook_payload = ? WHERE id = ?'
+            ).bind('refunded', rawBody, rzpOrderId).run();
+            await env.BUY4ACHANGE_DB.prepare(
+              'UPDATE orders SET payment_status = ? WHERE payment_id = ?'
+            ).bind('refunded', rzpOrderId).run();
+          }
+        }
+
+        return json({ received: true, eventType });
       }
 
       if (pathname === '/api/payment/webhook/hyperswitch' && request.method === 'POST') {
@@ -1997,10 +2207,15 @@ export default {
             ...cfg,
             has_api_key: Boolean(cfg.hyperswitch_api_key),
             has_webhook_hash_key: Boolean(cfg.hyperswitch_webhook_hash_key),
+            has_razorpay_secret: Boolean(cfg.razorpay_key_secret),
             hyperswitch_api_key: maskSecret(cfg.hyperswitch_api_key),
             hyperswitch_webhook_hash_key: maskSecret(cfg.hyperswitch_webhook_hash_key),
+            razorpay_key_secret: maskSecret(cfg.razorpay_key_secret),
+            razorpay_webhook_secret: maskSecret(cfg.razorpay_webhook_secret),
             webhook_url: `${url.origin}/api/payment/webhook/hyperswitch`,
+            razorpay_webhook_url: `${url.origin}/api/payment/webhook/razorpay`,
             hyperswitch_ready: isHyperswitchConfigured(cfg),
+            razorpay_ready: isRazorpayConfigured(cfg),
           });
         }
 
@@ -2013,10 +2228,15 @@ export default {
               ...saved,
               has_api_key: Boolean(saved.hyperswitch_api_key),
               has_webhook_hash_key: Boolean(saved.hyperswitch_webhook_hash_key),
+              has_razorpay_secret: Boolean(saved.razorpay_key_secret),
               hyperswitch_api_key: maskSecret(saved.hyperswitch_api_key),
               hyperswitch_webhook_hash_key: maskSecret(saved.hyperswitch_webhook_hash_key),
+              razorpay_key_secret: maskSecret(saved.razorpay_key_secret),
+              razorpay_webhook_secret: maskSecret(saved.razorpay_webhook_secret),
               webhook_url: `${url.origin}/api/payment/webhook/hyperswitch`,
+              razorpay_webhook_url: `${url.origin}/api/payment/webhook/razorpay`,
               hyperswitch_ready: isHyperswitchConfigured(saved),
+              razorpay_ready: isRazorpayConfigured(saved),
             },
           });
         }
@@ -2031,6 +2251,10 @@ export default {
               overrides.hyperswitch_api_key && !overrides.hyperswitch_api_key.startsWith('••••')
                 ? overrides.hyperswitch_api_key.trim()
                 : current.hyperswitch_api_key,
+            razorpay_key_secret:
+              overrides.razorpay_key_secret && !overrides.razorpay_key_secret.startsWith('••••')
+                ? overrides.razorpay_key_secret.trim()
+                : current.razorpay_key_secret,
           };
 
           const startedAt = Date.now();
@@ -2045,6 +2269,51 @@ export default {
                 ? `Direct UPI & Local Checkout is active and valid for ${cfg.merchant_upi_vpa}`
                 : `Invalid Merchant UPI VPA "${cfg.merchant_upi_vpa}". Expected format like ugtindia@upi`,
             });
+          }
+
+          if (cfg.mode === 'razorpay') {
+            if (!cfg.razorpay_key_id || !cfg.razorpay_key_secret) {
+              return json({
+                ok: false,
+                mode: cfg.mode,
+                latencyMs: 0,
+                message: 'Razorpay Key ID (rzp_live_... or rzp_test_...) and Key Secret are required.',
+              });
+            }
+            try {
+              const resp = await fetch('https://api.razorpay.com/v1/orders?count=1', {
+                headers: {
+                  Authorization: razorpayAuthHeader(cfg.razorpay_key_id, cfg.razorpay_key_secret),
+                },
+              });
+              const latencyMs = Date.now() - startedAt;
+              if (resp.ok) {
+                const envLabel = cfg.razorpay_key_id.startsWith('rzp_live_') ? 'LIVE Production' : 'TEST Mode';
+                return json({
+                  ok: true,
+                  mode: cfg.mode,
+                  statusCode: resp.status,
+                  latencyMs,
+                  endpoint: 'https://api.razorpay.com/v1/orders',
+                  message: `Connected to Razorpay (${envLabel}) — API credentials authenticated (${latencyMs}ms). Auto-verified UPI, Cards & NetBanking ready!`,
+                });
+              }
+              const errBody: any = await resp.json().catch(() => ({}));
+              return json({
+                ok: false,
+                mode: cfg.mode,
+                statusCode: resp.status,
+                latencyMs,
+                message: errBody?.error?.description || `Razorpay authentication failed (HTTP ${resp.status}). Check Key ID & Key Secret.`,
+              });
+            } catch (err: any) {
+              return json({
+                ok: false,
+                mode: cfg.mode,
+                latencyMs: Date.now() - startedAt,
+                message: err?.message || 'Could not reach api.razorpay.com',
+              });
+            }
           }
 
           if (!cfg.hyperswitch_base_url || !cfg.hyperswitch_api_key) {

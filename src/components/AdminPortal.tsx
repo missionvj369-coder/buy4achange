@@ -100,12 +100,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   // Open-Source Payment Gateway Config State
   const [gwConfig, setGwConfig] = useState({
-    mode: 'direct_upi' as 'direct_upi' | 'hyperswitch_sandbox' | 'hyperswitch_live',
+    mode: 'direct_upi' as 'direct_upi' | 'razorpay' | 'hyperswitch_sandbox' | 'hyperswitch_live',
     hyperswitch_base_url: 'https://sandbox.hyperswitch.io',
     hyperswitch_api_key: '',
     hyperswitch_publishable_key: '',
     hyperswitch_profile_id: '',
     hyperswitch_webhook_hash_key: '',
+    razorpay_key_id: '',
+    razorpay_key_secret: '',
+    razorpay_webhook_secret: '',
+    razorpay_webhook_url: '',
+    razorpay_ready: false,
     merchant_upi_vpa: 'ugtindia@upi',
     merchant_name: 'Buy4AChange UGT India',
     currency: 'INR',
@@ -2324,13 +2329,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     <h3 className="text-base font-bold text-gray-900">Open-Source Payment Gateway Configuration</h3>
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                        gwConfig.mode === 'direct_upi' || gwConfig.hyperswitch_ready
+                        gwConfig.mode === 'direct_upi' || gwConfig.razorpay_ready || gwConfig.hyperswitch_ready
                           ? 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
                           : 'bg-amber-50 text-amber-800 border-amber-200'
                       }`}
                     >
                       {gwConfig.mode === 'direct_upi'
                         ? 'Direct NPCI UPI Active'
+                        : gwConfig.mode === 'razorpay'
+                        ? gwConfig.razorpay_ready
+                          ? 'Razorpay Auto-Verify Active'
+                          : 'Razorpay Keys Required'
                         : gwConfig.hyperswitch_ready
                         ? 'Hyperswitch Live'
                         : 'Keys Required'}
@@ -2391,22 +2400,27 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   <label className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
                     1. Active Payment Engine Mode
                   </label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                     {[
                       {
+                        id: 'razorpay' as const,
+                        title: 'Razorpay (Auto-Verified UPI & Cards)',
+                        desc: 'Direct official Razorpay Checkout — 0% UPI MDR with instant automatic confirmation via cryptographic HMAC-SHA256 & webhook.',
+                      },
+                      {
                         id: 'direct_upi' as const,
-                        title: 'Direct NPCI UPI (UTR Verified)',
-                        desc: 'Zero-fee scannable UPI QR & deep links (GPay, PhonePe, Paytm, BHIM) with mandatory 12-digit UTR audit.',
+                        title: 'Direct NPCI UPI (Manual UTR)',
+                        desc: 'Zero-fee static UPI QR & deep links (GPay, PhonePe, Paytm) with manual 12-digit UTR audit in Admin.',
                       },
                       {
                         id: 'hyperswitch_sandbox' as const,
                         title: 'Hyperswitch Sandbox',
-                        desc: 'Connect to sandbox.hyperswitch.io for live open-source Unified Checkout testing.',
+                        desc: 'Connect to sandbox.hyperswitch.io for open-source Unified Checkout testing.',
                       },
                       {
                         id: 'hyperswitch_live' as const,
                         title: 'Hyperswitch Live / Self-Hosted',
-                        desc: 'Production api.hyperswitch.io or your own Docker container from GitHub.',
+                        desc: 'Production api.hyperswitch.io or your own self-hosted Docker container.',
                       },
                     ].map((opt) => (
                       <button
@@ -2503,13 +2517,98 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   ))}
                 </div>
 
-                {/* Juspay Hyperswitch Credentials */}
+                {/* Native Direct Razorpay Credentials (Auto-Verified UPI / Cards / NetBanking) */}
+                <div className="space-y-4 pt-4 border-t border-gray-200">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center space-x-2">
+                      <Zap className="w-4 h-4 text-[#166534]" />
+                      <span className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+                        2. Native Razorpay API Credentials (Automatic UPI Confirmation)
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-medium text-[#166534] bg-[#F0FDF4] border border-[#BBF7D0] px-2.5 py-0.5 rounded-full">
+                      Works with both rzp_test_ &amp; rzp_live_ keys
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        Razorpay Key ID (<code className="text-[#166534]">rzp_live_...</code> or <code className="text-[#166534]">rzp_test_...</code>)
+                      </label>
+                      <input
+                        type="text"
+                        value={gwConfig.razorpay_key_id || ''}
+                        onChange={(e) => setGwConfig({ ...gwConfig, razorpay_key_id: e.target.value })}
+                        placeholder="rzp_live_XXXXXXXXXXXXXX"
+                        className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono text-gray-900 focus:border-[#166534] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        Razorpay Key Secret (Stored Encrypted in D1)
+                      </label>
+                      <input
+                        type="password"
+                        value={gwConfig.razorpay_key_secret || ''}
+                        onChange={(e) => setGwConfig({ ...gwConfig, razorpay_key_secret: e.target.value })}
+                        placeholder="Paste Key Secret from Razorpay Dashboard → Settings → API Keys"
+                        className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono text-gray-900 focus:border-[#166534] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        Razorpay Webhook Secret (Optional — for async payment.captured)
+                      </label>
+                      <input
+                        type="password"
+                        value={gwConfig.razorpay_webhook_secret || ''}
+                        onChange={(e) => setGwConfig({ ...gwConfig, razorpay_webhook_secret: e.target.value })}
+                        placeholder="Optional webhook secret set in Razorpay → Webhooks"
+                        className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono text-gray-900 focus:border-[#166534] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        Razorpay Webhook Endpoint URL (Copy into Razorpay → Webhooks)
+                      </label>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="text"
+                          readOnly
+                          value={
+                            gwConfig.razorpay_webhook_url ||
+                            `${window.location.origin}/api/payment/webhook/razorpay`
+                          }
+                          className="w-full bg-[#FAF9F6] border border-gray-200 rounded-lg px-3 py-2 text-xs font-mono text-gray-600"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(
+                              gwConfig.razorpay_webhook_url ||
+                                `${window.location.origin}/api/payment/webhook/razorpay`
+                            );
+                            setCopiedWebhook(true);
+                            setTimeout(() => setCopiedWebhook(false), 2000);
+                          }}
+                          className="p-2 rounded-lg bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 shrink-0"
+                          title="Copy Razorpay Webhook URL"
+                        >
+                          {copiedWebhook ? <Check className="w-4 h-4 text-[#166534]" /> : <Copy className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Juspay Hyperswitch Credentials (Optional) */}
                 <div className="space-y-4 pt-4 border-t border-gray-200">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center space-x-2">
                       <Key className="w-4 h-4 text-[#166534]" />
                       <span className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
-                        2. Juspay Hyperswitch API Credentials
+                        3. Juspay Hyperswitch API Credentials (Optional)
                       </span>
                     </div>
                     <div className="flex items-center space-x-1.5 text-[11px]">
