@@ -99,10 +99,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
-          {/* Top-Center: Ultra-Minimal Micro-Label */}
+          {/* Top-Center: Crisp High-Contrast Conscious Commerce Micro-Label */}
           {!scrolled && (
-            <div className="hidden md:block text-[10px] font-mono uppercase tracking-[0.24em] font-bold text-black/85 select-none">
-              CONSCIOUS COMMERCE · UGT INDIA
+            <div className="hidden md:flex items-center space-x-2 px-3.5 py-1 rounded-full bg-black/55 border border-emerald-400/30 text-[10px] font-mono uppercase tracking-[0.22em] font-bold text-emerald-200 select-none">
+              <span className="live-dot" />
+              <span>CONSCIOUS COMMERCE · UGT INDIA</span>
             </div>
           )}
 

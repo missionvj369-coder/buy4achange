@@ -143,24 +143,24 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           ))}
         </div>
 
-        {/* MASSIVE MONUMENTAL JET-BLACK WORDMARK */}
+        {/* MASSIVE MONUMENTAL HIGH-CONTRAST DISPLAY WORDMARK */}
         <div className="relative z-10 pt-24 sm:pt-28 px-3 sm:px-8 w-full flex justify-center select-none pointer-events-none">
-          <h1 className="font-display font-bold text-[#020A07] text-[10.5vw] sm:text-[8.6vw] xl:text-[118px] leading-[0.88] tracking-[-0.045em] whitespace-nowrap">
-            Buy4AChange<sup className="text-[4vw] sm:text-[3.4vw] xl:text-[46px] font-medium align-super">®</sup>INDIA
+          <h1 className="heading-future font-extrabold text-[10.5vw] sm:text-[8.6vw] xl:text-[118px] leading-[0.88] tracking-[-0.04em] whitespace-nowrap drop-shadow-[0_12px_28px_rgba(0,0,0,0.55)]">
+            Buy4AChange<sup className="text-[4vw] sm:text-[3.4vw] xl:text-[46px] font-semibold align-super text-emerald-300">®</sup>INDIA
           </h1>
         </div>
 
-        {/* FAR-LEFT & FAR-RIGHT OUTER FLANK CAPTIONS — COMPLETELY CLEAR OF THE 3D CENTERPIECE */}
-        <div className="relative z-30 max-w-[1440px] w-full mx-auto px-4 sm:px-10 flex items-start justify-between gap-4 pointer-events-none -mt-1 sm:mt-2">
-          <div className="text-[9px] sm:text-[11px] uppercase leading-[1.35] tracking-[0.07em] text-black/90 max-w-[145px] sm:max-w-[205px]">
-            <strong className="font-extrabold text-black">{scene.captionLeftBold}</strong>{' '}
-            <span className="font-medium">{scene.captionLeftRest}</span>
+        {/* FAR-LEFT & FAR-RIGHT OUTER FLANK CAPTIONS — HIGH-CONTRAST CRISP LEGIBILITY */}
+        <div className="relative z-30 max-w-[1440px] w-full mx-auto px-4 sm:px-10 flex items-start justify-between gap-4 pointer-events-none mt-2 sm:mt-4">
+          <div className="text-[10px] sm:text-xs font-mono uppercase leading-[1.45] tracking-[0.08em] text-white/90 max-w-[155px] sm:max-w-[235px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+            <strong className="font-extrabold text-emerald-300">{scene.captionLeftBold}</strong>{' '}
+            <span className="font-semibold text-white/90">{scene.captionLeftRest}</span>
           </div>
 
-          <div className="text-[9px] sm:text-[11px] uppercase leading-[1.35] tracking-[0.07em] text-black/90 text-right max-w-[145px] sm:max-w-[195px]">
-            <div className="font-medium">{scene.captionRightTop}</div>
-            <div className="font-extrabold text-black">{scene.captionRightBold}</div>
-            <div className="font-medium">{scene.captionRightBottom}</div>
+          <div className="text-[10px] sm:text-xs font-mono uppercase leading-[1.45] tracking-[0.08em] text-white/90 text-right max-w-[155px] sm:max-w-[220px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+            <div className="font-semibold text-white/80">{scene.captionRightTop}</div>
+            <div className="font-extrabold text-emerald-300">{scene.captionRightBold}</div>
+            <div className="font-semibold text-white/80">{scene.captionRightBottom}</div>
           </div>
         </div>
 
